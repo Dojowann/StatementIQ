@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StatementIQ — Bank Statement Analysis + Safe-to-Spend Budgeting</title>
+  <style>
+    :root{
+      --bg:#07121f;
+      --panel:#0c1c2f;
+      --panel2:#10243a;
+      --card:#f6f8fb;
+      --ink:#102033;
+      --muted:#6b7788;
+      --line:rgba(255,255,255,.11);
+      --blue:#4aa3ff;
+      --cyan:#37d6c5;
+      --green:#39c980;
+      --yellow:#f4c95d;
+      --red:#ff6b7a;
+      --violet:#9e8cff;
+      --shadow:0 20px 60px rgba(0,0,0,.28);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(74,163,255,.22), transparent 30%),
+        radial-gradient(circle at 80% 15%, rgba(55,214,197,.18), transparent 32%),
+        linear-gradient(135deg, #06101d 0%, #08182a 45%, #07111d 100%);
+      color:white;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x:hidden;
+    }
+    .shell{width:min(1440px, calc(100vw - 32px)); margin:0 auto; padding:22px 0 32px;}
+    .topbar{display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:18px;}
+    .brand{display:flex; align-items:center; gap:13px;}
+    .logo{width:48px; height:48px; border-radius:16px; background:linear-gradient(135deg,var(--blue),var(--cyan)); box-shadow:0 12px 30px rgba(55,214,197,.25); display:grid; place-items:center; font-weight:900; color:#06101d; letter-spacing:-.06em;}
+    h1{font-size:26px; line-height:1; margin:0; letter-spacing:-.04em;}
+    .tag{font-size:13px; color:rgba(255,255,255,.68); margin-top:5px;}
+    .privacy-pill{display:flex; gap:8px; align-items:center; padding:10px 13px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.06); color:rgba(255,255,255,.82); font-size:13px; backdrop-filter: blur(16px);}
+    .dot{width:8px; height:8px; background:var(--green); border-radius:999px; box-shadow:0 0 14px var(--green);}
+    .hero{display:grid; grid-template-columns: 1.05fr .95fr; gap:18px; margin-bottom:18px;}
+    .panel{background:rgba(12,28,47,.78); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter: blur(18px); overflow:hidden;}
+    .intro{padding:24px; position:relative; min-height:220px;}
+    .intro:after{content:""; position:absolute; inset:auto -90px -90px auto; width:260px; height:260px; background:radial-gradient(circle, rgba(55,214,197,.18), transparent 65%); border-radius:50%; pointer-events:none;}
+    .eyebrow{font-size:12px; text-transform:uppercase; letter-spacing:.16em; color:var(--cyan); font-weight:800; margin-bottom:12px;}
+    .intro h2{font-size:42px; line-height:.96; letter-spacing:-.06em; max-width:660px; margin:0 0 14px;}
+    .intro p{max-width:680px; margin:0; color:rgba(255,255,255,.72); font-size:16px; line-height:1.55;}
+    .upload-zone{margin-top:20px; display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center;}
+    .filebox{border:1.5px dashed rgba(255,255,255,.24); background:rgba(255,255,255,.05); border-radius:18px; padding:15px 16px; display:flex; align-items:center; gap:12px; min-height:66px;}
+    .filebox strong{display:block; font-size:14px;}
+    .filebox span{display:block; color:rgba(255,255,255,.6); font-size:12px; margin-top:3px;}
+    input[type="file"]{display:none;}
+    .btn{border:0; cursor:pointer; border-radius:16px; padding:13px 16px; font-weight:850; letter-spacing:-.02em; color:#06101d; background:linear-gradient(135deg,var(--blue),var(--cyan)); box-shadow:0 12px 28px rgba(74,163,255,.22); white-space:nowrap;}
+    .btn.secondary{background:rgba(255,255,255,.08); color:white; border:1px solid var(--line); box-shadow:none;}
+    .btn.warn{background:rgba(255,107,122,.14); color:#ffd8dd; border:1px solid rgba(255,107,122,.22); box-shadow:none;}
+    .setup{padding:18px; display:grid; gap:12px;}
+    .setup h3,.section h3{margin:0; font-size:16px; letter-spacing:-.03em;}
+    .form-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+    label{display:grid; gap:6px; font-size:12px; color:rgba(255,255,255,.7); font-weight:700;}
+    input, select, textarea{width:100%; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.07); color:white; border-radius:13px; padding:12px 12px; outline:none; font:inherit; font-size:13px;}
+    input::placeholder,textarea::placeholder{color:rgba(255,255,255,.35)}
+    .bill-row{display:grid; grid-template-columns:1.2fr .7fr .8fr 34px; gap:8px; align-items:end;}
+    .small-x{height:38px; border-radius:12px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.06); color:white; cursor:pointer;}
+    .dashboard{display:grid; grid-template-columns: repeat(4, 1fr); gap:14px; margin-bottom:14px;}
+    .metric{background:rgba(246,248,251,.96); color:var(--ink); border-radius:20px; padding:17px; min-height:120px; box-shadow:0 14px 34px rgba(0,0,0,.18); position:relative; overflow:hidden;}
+    .metric:after{content:""; position:absolute; right:-35px; bottom:-45px; width:110px; height:110px; border-radius:50%; background:rgba(74,163,255,.12);}
+    .metric b{display:block; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:#6b7788; margin-bottom:10px;}
+    .metric .value{font-size:30px; font-weight:950; letter-spacing:-.06em; position:relative; z-index:1;}
+    .metric .note{font-size:12px; color:#6b7788; margin-top:8px; position:relative; z-index:1;}
+    .safe{background:linear-gradient(135deg,#eafbf5,#f7fbff);}
+    .import-tools{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center;}
+    .import-tools .btn{padding:10px 12px; border-radius:13px; font-size:13px;}
+    .review-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0;}
+    .review-card{background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:15px; padding:12px;}
+    .review-card b{display:block; font-size:11px; color:rgba(255,255,255,.62); text-transform:uppercase; letter-spacing:.1em; margin-bottom:7px;}
+    .review-card strong{font-size:19px; letter-spacing:-.04em;}
+    .health-high{color:#88f0bd}.health-medium{color:#f4c95d}.health-low{color:#ff8b98}
+    .paste-box{min-height:250px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; line-height:1.35;}
+    .issue-list{display:grid; gap:8px; margin-top:10px;}
+    .issue-list div{background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.09); border-radius:12px; padding:9px 10px; color:rgba(255,255,255,.75); font-size:13px;}
+
+    .danger .value{color:#cf3346;}
+    .grid-main{display:grid; grid-template-columns: 1.15fr .85fr; gap:14px;}
+    .section{padding:18px;}
+    .section-head{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap;}
+    .tab{border:1px solid var(--line); background:rgba(255,255,255,.06); color:rgba(255,255,255,.74); border-radius:999px; padding:8px 10px; font-size:12px; cursor:pointer; font-weight:800;}
+    .tab.active{background:white; color:#102033;}
+    .table-wrap{overflow:auto; max-height:420px; border-radius:16px; border:1px solid var(--line);}
+    table{width:100%; border-collapse:collapse; min-width:760px;}
+    th,td{padding:11px 12px; text-align:left; border-bottom:1px solid rgba(255,255,255,.08); font-size:13px; vertical-align:top;}
+    th{position:sticky; top:0; background:#10243a; color:rgba(255,255,255,.75); font-size:11px; text-transform:uppercase; letter-spacing:.1em; z-index:2;}
+    td{color:rgba(255,255,255,.86);}
+    .amount-pos{color:#66e5a7; font-weight:900;}
+    .amount-neg{color:#ff99a4; font-weight:900;}
+    .chip{display:inline-flex; align-items:center; padding:5px 8px; border-radius:999px; font-size:11px; font-weight:850; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.09); color:rgba(255,255,255,.75);}
+    .chip.need{background:rgba(57,201,128,.14); color:#9effc9; border-color:rgba(57,201,128,.25)}
+    .chip.want{background:rgba(74,163,255,.14); color:#b8dcff; border-color:rgba(74,163,255,.25)}
+    .chip.waste{background:rgba(255,107,122,.14); color:#ffc5cc; border-color:rgba(255,107,122,.25)}
+    .chip.unknown{background:rgba(244,201,93,.14); color:#ffe6a6; border-color:rgba(244,201,93,.25)}
+    .side-stack{display:grid; gap:14px;}
+    .list{display:grid; gap:10px;}
+    .item{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:12px; display:grid; gap:6px;}
+    .item-top{display:flex; justify-content:space-between; gap:12px; align-items:start;}
+    .item strong{font-size:14px;}
+    .item small{color:rgba(255,255,255,.58); line-height:1.4;}
+    .bar{height:9px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden; margin-top:7px;}
+    .fill{height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,var(--blue),var(--cyan));}
+    .timeline{display:grid; gap:10px; max-height:355px; overflow:auto; padding-right:4px;}
+    .day{display:grid; grid-template-columns:86px 1fr auto; gap:10px; align-items:center; padding:10px; border-radius:15px; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.09);}
+    .day.low{border-color:rgba(255,107,122,.35); background:rgba(255,107,122,.09)}
+    .day-date{font-size:12px; color:rgba(255,255,255,.62); font-weight:900;}
+    .day-events{font-size:13px; color:rgba(255,255,255,.82);}
+    .day-bal{font-weight:950;}
+    .empty{border:1px dashed rgba(255,255,255,.17); border-radius:16px; padding:18px; color:rgba(255,255,255,.62); line-height:1.45; text-align:center;}
+    .footer-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;}
+    .kpis{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+    .mini{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); border-radius:15px; padding:12px;}
+    .mini b{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.11em; color:rgba(255,255,255,.55); margin-bottom:7px;}
+    .mini strong{font-size:21px; letter-spacing:-.04em;}
+    .planning-note{padding:12px 14px; border-radius:16px; background:rgba(55,214,197,.09); border:1px solid rgba(55,214,197,.18); color:rgba(255,255,255,.72); font-size:12px; line-height:1.45;}
+    .bucket-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+    .bucket{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); border-radius:15px; padding:12px;}
+    .bucket b{display:block; color:rgba(255,255,255,.58); font-size:11px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px;}
+    .bucket strong{font-size:20px; letter-spacing:-.04em;}
+    .bucket small{display:block; margin-top:5px; color:rgba(255,255,255,.52); line-height:1.35;}
+    .confidence{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+    .confidence .pill{padding:5px 9px; border-radius:999px; font-size:11px; font-weight:900; border:1px solid rgba(255,255,255,.12);}
+    .tx-input,.tx-select{width:100%; min-width:110px; padding:8px 9px; border-radius:10px; font-size:12px; background:rgba(255,255,255,.075); color:white; border:1px solid rgba(255,255,255,.12);}
+    .tx-input.merchant{min-width:150px; font-weight:800;}
+    .checkline{display:flex; align-items:center; justify-content:center; gap:6px; font-size:11px; color:rgba(255,255,255,.7);}
+    .checkline input{width:auto; accent-color:#37d6c5;}
+    tr.ignored{opacity:.48;}
+    tr.ignored td{text-decoration:line-through; text-decoration-color:rgba(255,255,255,.25);}
+    .risk-list{display:grid; gap:9px; margin-top:12px;}
+    .risk-row{display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:start; padding:11px; border-radius:14px; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.09);}
+    .risk-icon{width:25px; height:25px; border-radius:9px; display:grid; place-items:center; background:rgba(244,201,93,.15); color:#ffe6a6; font-weight:950;}
+    .risk-row.good .risk-icon{background:rgba(57,201,128,.15); color:#a9ffd0;}
+    .risk-row.bad .risk-icon{background:rgba(255,107,122,.15); color:#ffc5cc;}
+    .pill.high{background:rgba(57,201,128,.15); color:#a9ffd0;}
+    .pill.medium{background:rgba(244,201,93,.15); color:#ffe6a6;}
+    .pill.low{background:rgba(255,107,122,.15); color:#ffc5cc;}
+    .modal{position:fixed; inset:0; background:rgba(0,0,0,.62); display:none; align-items:center; justify-content:center; padding:22px; z-index:20;}
+    .modal.open{display:flex;}
+    .modal-card{width:min(720px,100%); background:#0c1c2f; border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow); padding:20px;}
+    .mapping-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:16px 0;}
+    .hint{font-size:12px; color:rgba(255,255,255,.58); line-height:1.4;}
+    .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:white; color:#102033; padding:12px 16px; border-radius:999px; box-shadow:var(--shadow); font-weight:850; display:none; z-index:30;}
+    .toast.show{display:block;}
+
+    /* v4 dashboard polish */
+    .safe-hero{margin:18px 0; display:grid; grid-template-columns:1.2fr .8fr; gap:16px; align-items:stretch;}
+    .safe-hero-card{position:relative; overflow:hidden; border-radius:28px; padding:24px; background:linear-gradient(135deg, rgba(74,163,255,.22), rgba(55,214,197,.14)), rgba(255,255,255,.065); border:1px solid rgba(255,255,255,.14); box-shadow:var(--shadow);}
+    .safe-hero-card:before{content:""; position:absolute; width:320px; height:320px; border-radius:50%; right:-120px; top:-150px; background:radial-gradient(circle, rgba(55,214,197,.28), transparent 64%);}
+    .safe-label{font-size:12px; text-transform:uppercase; letter-spacing:.16em; color:rgba(255,255,255,.66); font-weight:950; position:relative;}
+    .safe-amount{font-size:64px; line-height:.95; font-weight:950; letter-spacing:-.08em; margin:12px 0 8px; position:relative;}
+    .safe-sub{font-size:15px; color:rgba(255,255,255,.76); line-height:1.5; max-width:720px; position:relative;}
+    .safe-status-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; position:relative;}
+    .status-pill{padding:7px 10px; border-radius:999px; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.12); font-size:12px; font-weight:850; color:rgba(255,255,255,.78);}
+    .status-pill.good{background:rgba(57,201,128,.15); color:#a9ffd0; border-color:rgba(57,201,128,.25)}
+    .status-pill.bad{background:rgba(255,107,122,.15); color:#ffc5cc; border-color:rgba(255,107,122,.25)}
+    .money-breakdown{border-radius:28px; padding:20px; background:rgba(255,255,255,.065); border:1px solid rgba(255,255,255,.12); box-shadow:var(--shadow);}
+    .break-row{display:grid; grid-template-columns:120px 1fr auto; gap:10px; align-items:center; margin:12px 0;}
+    .break-name{font-size:12px; color:rgba(255,255,255,.68); font-weight:900;}
+    .break-amt{font-weight:950;}
+    .break-track{height:11px; background:rgba(255,255,255,.09); border-radius:999px; overflow:hidden;}
+    .break-fill{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--blue),var(--cyan)); min-width:3px;}
+    .tx-toolbar{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px;}
+    .filter-tabs{display:flex; gap:7px; flex-wrap:wrap;}
+    .filter-chip{border:1px solid rgba(255,255,255,.11); background:rgba(255,255,255,.055); color:rgba(255,255,255,.72); border-radius:999px; padding:7px 9px; font-size:11px; font-weight:900; cursor:pointer;}
+    .filter-chip.active{background:white; color:#102033;}
+    .compact-stat{font-size:12px; color:rgba(255,255,255,.56); align-self:center;}
+    .fix-card{background:rgba(255,255,255,.065); border:1px solid rgba(255,255,255,.1); border-radius:17px; padding:13px; display:grid; gap:7px;}
+    .fix-card.urgent{border-color:rgba(255,107,122,.28); background:rgba(255,107,122,.08)}
+    .fix-card.good{border-color:rgba(57,201,128,.24); background:rgba(57,201,128,.08)}
+    .fix-card .fix-top{display:flex; justify-content:space-between; gap:10px; align-items:center;}
+    .fix-card strong{font-size:14px;}
+    .report{background:#f6f8fb; color:#102033; border-radius:22px; padding:18px; display:grid; gap:14px;}
+    .report h4{margin:0; font-size:18px; letter-spacing:-.04em;}
+    .report-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+    .report-box{background:white; border:1px solid rgba(16,32,51,.08); border-radius:14px; padding:12px;}
+    .report-box b{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:#6b7788; margin-bottom:6px;}
+    .report-box strong{font-size:20px; letter-spacing:-.04em;}
+    .report-list{margin:0; padding-left:18px; color:#415066; line-height:1.55; font-size:13px;}
+    .amount-pos,.amount-neg{white-space:nowrap;}
+    select option{color:#102033;}
+
+    .ai-setup{display:grid; gap:10px; margin-top:10px;}
+    .ai-setup input{width:100%; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.07); color:white; border-radius:14px; padding:12px 12px; outline:none;}
+    .privacy-note{font-size:12px; line-height:1.45; color:rgba(255,255,255,.58); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); border-radius:14px; padding:10px;}
+    .ai-insights{display:grid; gap:10px; margin-top:12px;}
+    .ai-card{background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.045)); border:1px solid rgba(255,255,255,.11); border-radius:16px; padding:12px; display:grid; gap:6px;}
+    .ai-card h4{margin:0; font-size:13px; letter-spacing:-.02em; display:flex; justify-content:space-between; gap:10px; align-items:center;}
+    .ai-card p{margin:0; color:rgba(255,255,255,.68); font-size:12px; line-height:1.45;}
+    .ai-card ul{margin:2px 0 0 18px; padding:0; color:rgba(255,255,255,.68); font-size:12px; line-height:1.45;}
+    .ai-status{font-size:12px; color:rgba(255,255,255,.6); min-height:18px;}
+    @media print{body{background:white;color:#102033}.topbar,.hero,.dashboard,.grid-main > .panel:not(.printable),.safe-hero,.toast,.modal{display:none!important}.grid-main{display:block}.panel{box-shadow:none;border:0}.report{display:block!important}.shell{width:100%;padding:0}.section-head,.footer-actions{display:none!important}}
+
+    @media (max-width:1100px){
+      .hero,.grid-main,.safe-hero{grid-template-columns:1fr;}
+      .dashboard{grid-template-columns:repeat(2,1fr);}
+      .intro h2{font-size:34px;}
+    }
+    @media (max-width:720px){
+      .shell{width:min(100vw - 20px, 1440px); padding-top:12px;}
+      .topbar{align-items:flex-start; flex-direction:column;}
+      .privacy-pill{width:100%; justify-content:center;}
+      .upload-zone,.form-grid,.dashboard,.kpis,.mapping-grid{grid-template-columns:1fr;}
+      .bill-row{grid-template-columns:1fr 1fr;}
+      .review-grid{grid-template-columns:1fr;}
+      .bill-row input:first-child{grid-column:1/-1;}
+      .intro{padding:18px;}
+      .intro h2{font-size:30px;}
+      .safe-amount{font-size:46px;}
+      .break-row{grid-template-columns:1fr; gap:6px;}
+      .metric .value{font-size:26px;}
+      .day{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">SIQ</div>
+        <div>
+          <h1>StatementIQ</h1>
+          <div class="tag">Bank statement analysis + safe-to-spend budgeting</div>
+        </div>
+      </div>
+      <div class="privacy-pill"><span class="dot"></span> Local-first MVP · no bank login · CSV/PDF best-effort import</div>
+    </header>
+
+    <section class="hero">
+      <div class="panel intro">
+        <div class="eyebrow">Upload one statement. Get the truth.</div>
+        <h2>See where your money went, then know what you can safely spend.</h2>
+        <p>Upload a CSV bank/card statement, paste transactions, or try a text-based PDF. StatementIQ cleans merchants, categorizes spending, finds recurring charges, flags weird transactions, and builds a simple forward-looking budget from your actual balance.</p>
+        <div class="upload-zone">
+          <label for="csvFile" class="filebox" id="dropZone">
+            <div class="logo" style="width:40px;height:40px;border-radius:13px;font-size:13px;">CSV</div>
+            <div>
+              <strong id="fileName">Choose or drag a CSV/PDF statement</strong>
+              <span>CSV works best. PDF import is best-effort; paste mode is the fallback.</span>
+            </div>
+          </label>
+          <input id="csvFile" type="file" accept=".csv,text/csv,.pdf,application/pdf" />
+          <button class="btn" onclick="document.getElementById('csvFile').click()">Upload Statement</button>
+        </div>
+        <div class="import-tools">
+          <button class="btn secondary" id="pasteTxBtn">Paste Transactions</button>
+          <button class="btn secondary" id="loadSampleBtn">Load Sample Data</button>
+          <button class="btn warn" id="clearBtn">Clear Data</button>
+        </div>
+      </div>
+
+      <div class="panel setup">
+        <div class="section-head">
+          <h3>Budget Inputs</h3>
+          <span class="chip">Safe-to-spend engine v3</span>
+        </div>
+        <div class="planning-note">Choose what you are planning against. Next paycheck is optional; by default the calculator only counts money you already have plus confirmed income.</div>
+        <div class="form-grid">
+          <label>Planning mode
+            <select id="planMode">
+              <option value="runway">Runway mode — how long can this last?</option>
+              <option value="date">Until a specific date</option>
+              <option value="month">Rest of this month</option>
+              <option value="income">Until income date</option>
+              <option value="no_income">No expected income</option>
+            </select>
+          </label>
+          <label>Account type
+            <select id="accountType">
+              <option value="checking">Checking / debit</option>
+              <option value="credit_card">Credit card</option>
+              <option value="savings">Savings</option>
+              <option value="cash_app">Cash app / Venmo style</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>Bank format preset
+            <select id="bankPreset">
+              <option value="auto">Auto-detect / generic</option>
+              <option value="chase">Chase</option>
+              <option value="boa">Bank of America</option>
+              <option value="wells">Wells Fargo</option>
+              <option value="capitalone">Capital One</option>
+              <option value="amex">Amex</option>
+              <option value="generic">Generic CSV</option>
+            </select>
+          </label>
+          <label id="planEndWrap">Plan end date
+            <input id="planEndDate" type="date" />
+          </label>
+          <label>Current account balance
+            <input id="currentBalance" type="number" step="0.01" placeholder="1200" />
+          </label>
+          <label>Emergency / minimum buffer
+            <input id="buffer" type="number" step="0.01" placeholder="300" />
+          </label>
+          <label id="payDateWrap">Income date
+            <input id="payDate" type="date" />
+          </label>
+          <label id="payAmountWrap">Income amount
+            <input id="payAmount" type="number" step="0.01" placeholder="1800" />
+          </label>
+          <label id="incomeCertaintyWrap">Income certainty
+            <select id="incomeCertainty">
+              <option value="confirmed">Confirmed — include in safe-to-spend</option>
+              <option value="likely">Likely — show, but exclude by default</option>
+              <option value="possible">Possible — exclude from safe-to-spend</option>
+            </select>
+          </label>
+          <label>Savings goal for this plan
+            <input id="savingsGoal" type="number" step="0.01" placeholder="100" />
+          </label>
+          <label>Estimated daily essentials
+            <input id="essentialsDaily" type="number" step="0.01" placeholder="Auto from statement" />
+          </label>
+        </div>
+        <div class="section-head" style="margin-top:4px;margin-bottom:0;">
+          <h3>Upcoming Bills</h3>
+          <button class="btn secondary" id="addBillBtn" style="padding:9px 12px;border-radius:12px;">Add bill</button>
+        </div>
+        <div id="bills"></div>
+        <button class="btn" id="recalcBtn">Generate Budget</button>
+      </div>
+    </section>
+
+    <section class="dashboard">
+      <div class="metric"><b>Money In</b><div class="value" id="moneyIn">$0</div><div class="note" id="moneyInNote">Upload a statement to calculate income.</div></div>
+      <div class="metric"><b>Money Out</b><div class="value" id="moneyOut">$0</div><div class="note" id="moneyOutNote">Spending, fees, bills, and withdrawals.</div></div>
+      <div class="metric safe" id="safeMetric"><b>Safe to Spend</b><div class="value" id="safeSpend">$0</div><div class="note" id="safeSpendNote">Enter balance and bills to calculate.</div></div>
+      <div class="metric" id="lowMetric"><b>Lowest Projected Balance</b><div class="value" id="lowBalance">$0</div><div class="note" id="lowBalanceNote">Projected from upcoming bills and income.</div></div>
+    </section>
+
+    <section class="safe-hero">
+      <div class="safe-hero-card" id="safeHeroCard">
+        <div class="safe-label">Safe-to-spend command card</div>
+        <div class="safe-amount" id="heroSafeAmount">$0</div>
+        <div class="safe-sub" id="heroSafeText">Enter your current balance and planning mode to see what is actually flexible after bills, essentials, savings, and buffer.</div>
+        <div class="safe-status-row">
+          <span class="status-pill" id="heroMode">Runway</span>
+          <span class="status-pill" id="heroDaily">$0/day</span>
+          <span class="status-pill" id="heroLow">Lowest balance: $0</span>
+          <span class="status-pill" id="heroBuffer">Buffer unknown</span>
+        </div>
+      </div>
+      <div class="money-breakdown">
+        <div class="section-head" style="margin-bottom:8px;"><h3>Money Breakdown</h3><span class="chip">current plan</span></div>
+        <div id="breakdownBars">
+          <div class="empty">Generate a budget to split your balance into spoken-for, protected, essentials, and flexible money.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="panel section">
+        <div class="section-head">
+          <h3>Statement Analysis</h3>
+          <div class="tabs">
+            <button class="tab active" data-tab="transactions">Transactions</button>
+            <button class="tab" data-tab="categories">Categories</button>
+            <button class="tab" data-tab="flags">Smart Flags</button>
+          </div>
+        </div>
+        <div id="transactionsView">
+          <div class="tx-toolbar">
+            <div class="filter-tabs" id="txFilters">
+              <button class="filter-chip active" data-filter="all">All</button>
+              <button class="filter-chip" data-filter="unknown">Unknown</button>
+              <button class="filter-chip" data-filter="waste">Waste</button>
+              <button class="filter-chip" data-filter="fees">Fees</button>
+              <button class="filter-chip" data-filter="subscriptions">Subscriptions</button>
+              <button class="filter-chip" data-filter="large">Large charges</button>
+              <button class="filter-chip" data-filter="ignored">Ignored</button>
+            </div>
+            <div class="compact-stat" id="txFilterStat">0 transactions</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Merchant</th><th>Original Description</th><th>Category</th><th>Type</th><th>Use</th><th>Recurring</th><th>Amount</th></tr></thead>
+              <tbody id="txBody"><tr><td colspan="8"><div class="empty">No transactions yet. Upload a CSV or load sample data.</div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="categoriesView" style="display:none;">
+          <div class="kpis" id="categoryCards"></div>
+          <div class="empty" id="categoryEmpty" style="margin-top:12px;">No categories yet.</div>
+        </div>
+        <div id="flagsView" style="display:none;">
+          <div class="list" id="flagsList"><div class="empty">No flags yet. Upload transactions to scan for duplicates, fees, spikes, and unusual activity.</div></div>
+        </div>
+      </div>
+
+      <aside class="side-stack">
+        <div class="panel section">
+          <div class="section-head"><h3>Explain This Month</h3><span class="chip">Local math</span></div>
+          <div class="kpis">
+            <div class="mini"><b>Net Result</b><strong id="netResult">$0</strong></div>
+            <div class="mini"><b>Top Drain</b><strong id="topDrain">—</strong></div>
+            <div class="mini"><b>Fees</b><strong id="feesTotal">$0</strong></div>
+            <div class="mini"><b>Unknown</b><strong id="unknownCount">0</strong></div>
+          </div>
+          <div class="list" id="fixFirst" style="margin-top:12px;"><div class="empty">Fix-first suggestions will appear here.</div></div>
+        </div>
+
+        <div class="panel section">
+          <div class="section-head"><h3>AI Money Coach</h3><span class="chip">v5 worker</span></div>
+          <div class="privacy-note">Default mode sends a summarized money report only: totals, categories, recurring charges, flags, and forecast assumptions. Raw transactions stay local unless you choose deeper detail.</div>
+          <div class="ai-setup">
+            <input id="workerUrl" placeholder="Cloudflare Worker URL, optional" />
+            <label class="checkline"><input type="checkbox" id="includeTxDetails"> Include transaction details for deeper analysis</label>
+            <div class="footer-actions" style="margin-top:0;">
+              <button class="btn" id="explainMoneyBtn">Explain My Money</button>
+              <button class="btn secondary" id="copyPayloadBtn">Copy Payload</button>
+              <button class="btn secondary" id="downloadWorkerBtn">Download Worker</button>
+            </div>
+            <div class="ai-status" id="aiStatus">Add a worker URL for live AI, or click Explain My Money for a local structured preview.</div>
+          </div>
+          <div class="ai-insights" id="aiInsights"><div class="empty">AI insight cards will appear here.</div></div>
+        </div>
+
+        <div class="panel section">
+          <div class="section-head"><h3>Subscription Hunter</h3><span class="chip">Recurring charges</span></div>
+          <div class="list" id="subsList"><div class="empty">No recurring charges detected yet.</div></div>
+        </div>
+
+        <div class="panel section">
+          <div class="section-head"><h3>Safe-to-Spend Brain</h3><span class="chip">Buckets + confidence</span></div>
+          <div class="bucket-grid" id="bucketGrid">
+            <div class="bucket"><b>Spoken For</b><strong>$0</strong><small>Known bills inside the plan.</small></div>
+            <div class="bucket"><b>Protected</b><strong>$0</strong><small>Buffer and savings goal.</small></div>
+            <div class="bucket"><b>Essentials</b><strong>$0</strong><small>Estimated food, gas, and basics.</small></div>
+            <div class="bucket"><b>Flexible</b><strong>$0</strong><small>Money left after required items.</small></div>
+          </div>
+          <div class="item" style="margin-top:12px;">
+            <div class="item-top"><strong>Budget explanation</strong><span class="chip" id="modeChip">Runway</span></div>
+            <small id="budgetExplanation">Enter your balance and planning mode to calculate a forecast.</small>
+            <div class="confidence" style="margin-top:8px;"><span class="pill medium" id="confidencePill">Medium confidence</span><small id="confidenceReason">Add bills and statement data to improve confidence.</small></div>
+          </div>
+        </div>
+
+        <div class="panel section">
+          <div class="section-head"><h3>Budget Risk Review</h3><span class="chip">Trust check</span></div>
+          <div id="riskReview" class="risk-list"><div class="empty">Add a statement and budget inputs to see what may make the forecast unreliable.</div></div>
+        </div>
+
+        <div class="panel section printable">
+          <div class="section-head"><h3>Monthly Report</h3><span class="chip">export-ready</span></div>
+          <div id="monthlyReport" class="report"><div class="empty" style="color:#6b7788;border-color:rgba(16,32,51,.15);">Generate a budget or upload a statement to create a monthly report.</div></div>
+          <div class="footer-actions">
+            <button class="btn secondary" id="printReportBtn">Print Report</button>
+            <button class="btn secondary" id="exportJsonBtn">Export Summary JSON</button>
+            <button class="btn secondary" id="exportCsvBtn">Export Cleaned CSV</button>
+          </div>
+        </div>
+
+        <div class="panel section">
+          <div class="section-head"><h3>Cashflow Timeline</h3><span class="chip">Forward view</span></div>
+          <div class="timeline" id="timeline"><div class="empty">Enter budget inputs to see projected balance by date.</div></div>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <div class="modal" id="mappingModal">
+    <div class="modal-card">
+      <div class="section-head">
+        <div>
+          <h3>Confirm CSV Columns</h3>
+          <div class="hint">StatementIQ guessed these fields. Adjust them if your bank uses different column names. Presets can help, but the review screen is the trust checkpoint.</div>
+        </div>
+        <button class="small-x" id="closeMap">×</button>
+      </div>
+      <div class="mapping-grid" id="mappingGrid"></div>
+      <div class="footer-actions">
+        <button class="btn" id="applyMapping">Analyze Statement</button>
+        <button class="btn secondary" id="cancelMapping">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="pasteModal">
+    <div class="modal-card">
+      <div class="section-head">
+        <div>
+          <h3>Paste Transactions</h3>
+          <div class="hint">Paste copied rows from a bank page, PDF, or spreadsheet. Best format: date, description, amount. Example: 06/02 Starbucks -6.82</div>
+        </div>
+        <button class="small-x" id="closePaste">×</button>
+      </div>
+      <textarea id="pasteText" class="paste-box" placeholder="06/02 Starbucks -6.82
+06/03 Payroll Deposit 1850.00
+06/04 Apple.com/bill -9.99"></textarea>
+      <div class="footer-actions">
+        <button class="btn" id="parsePasteBtn">Parse Pasted Transactions</button>
+        <button class="btn secondary" id="cancelPaste">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="importReviewModal">
+    <div class="modal-card">
+      <div class="section-head">
+        <div>
+          <h3>Import Review</h3>
+          <div class="hint">Check this before trusting the analysis. If anything looks wrong, go back to column mapping or change the account type/preset.</div>
+        </div>
+        <button class="small-x" id="closeReview">×</button>
+      </div>
+      <div class="review-grid" id="importReviewGrid"></div>
+      <div class="issue-list" id="importIssues"></div>
+      <div class="footer-actions">
+        <button class="btn" id="acceptImportBtn">Use This Import</button>
+        <button class="btn secondary" id="backToMappingBtn">Adjust Columns</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+let rawRows = [];
+let columns = [];
+let transactions = [];
+let mapping = {};
+let bills = [];
+let merchantRules = {};
+let txOverrides = {};
+let txFilter = "all";
+let v4BudgetState = {};
+let importMeta = {source:"csv", fileName:"", warnings:[], skippedRows:0};
+
+const $ = id => document.getElementById(id);
+const money = n => (isFinite(n)?n:0).toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2});
+const num = v => {
+  if(v === undefined || v === null) return 0;
+  let s = String(v).trim().replace(/[$,]/g,'').replace(/^\((.*)\)$/,'-$1');
+  if(s === '') return 0;
+  const out = parseFloat(s);
+  return isNaN(out) ? 0 : out;
+};
+const todayISO = () => new Date().toISOString().slice(0,10);
+const parseDate = v => {
+  if(!v) return null;
+  const s = String(v).trim();
+  let d = new Date(s);
+  if(!isNaN(d)) return d;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if(m){
+    let y = +m[3]; if(y < 100) y += 2000;
+    d = new Date(y, +m[1]-1, +m[2]);
+    if(!isNaN(d)) return d;
+  }
+  return null;
+};
+const fmtDate = d => d ? new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '—';
+const norm = s => String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const activeTx = () => transactions.filter(t => t.include !== false);
+function makeTxKey(t){ return norm(`${t.dateISO}|${t.desc}|${Number(t.amount||0).toFixed(2)}`); }
+function ruleKeyForMerchant(m){ return norm(m || 'unknown'); }
+const categories = ['Income','Housing','Food','Subscriptions','Transportation','Utilities','Insurance','Debt','Shopping','Fees','Cash','Transfers','Other'];
+const labels = ['need','want','waste','unknown'];
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+function parseCSV(text){
+  const rows=[]; let row=[], cell='', inQuotes=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i], n=text[i+1];
+    if(c==='"'){
+      if(inQuotes && n==='"'){ cell+='"'; i++; }
+      else inQuotes=!inQuotes;
+    } else if(c===',' && !inQuotes){ row.push(cell); cell=''; }
+    else if((c==='\n' || c==='\r') && !inQuotes){
+      if(c==='\r' && n==='\n') i++;
+      row.push(cell); cell='';
+      if(row.some(x=>String(x).trim()!=='')) rows.push(row);
+      row=[];
+    } else cell += c;
+  }
+  row.push(cell);
+  if(row.some(x=>String(x).trim()!=='')) rows.push(row);
+  if(rows.length < 2) return {headers:[], data:[]};
+  const headers = rows[0].map(h=>String(h).trim());
+  const data = rows.slice(1).map(r=>Object.fromEntries(headers.map((h,i)=>[h, r[i] ?? ''])));
+  return {headers, data};
+}
+
+function guessMapping(headers){
+  const find = patterns => headers.find(h => patterns.some(p => norm(h).includes(p)));
+  return {
+    date: find(['transaction date','posted date','post date','date']),
+    description: find(['description','merchant','payee','name','memo','details','transaction']),
+    amount: find(['amount','transaction amount']),
+    debit: find(['debit','withdrawal','withdrawals','charge','outflow']),
+    credit: find(['credit','deposit','deposits','payment','inflow']),
+    balance: find(['balance','running balance'])
+  };
+}
+function presetMapping(headers, preset){
+  const byExact = names => headers.find(h => names.map(norm).includes(norm(h)));
+  const byIncludes = patterns => headers.find(h => patterns.some(p => norm(h).includes(p)));
+  const base = guessMapping(headers);
+  const maps={
+    chase:{date:byExact(['Posting Date','Transaction Date','Date'])||base.date, description:byExact(['Description','Details'])||base.description, amount:byExact(['Amount'])||base.amount, debit:'', credit:'', balance:byExact(['Balance'])||base.balance},
+    boa:{date:byExact(['Posted Date','Date'])||base.date, description:byExact(['Payee','Description'])||base.description, amount:byExact(['Amount'])||base.amount, debit:'', credit:'', balance:byExact(['Running Bal.','Balance'])||base.balance},
+    wells:{date:byExact(['Date'])||base.date, description:byExact(['Description'])||base.description, amount:byExact(['Amount'])||base.amount, debit:'', credit:'', balance:byExact(['Balance'])||base.balance},
+    capitalone:{date:byExact(['Transaction Date','Posted Date'])||base.date, description:byExact(['Description','Merchant'])||base.description, amount:byExact(['Debit','Amount'])||base.amount, debit:byExact(['Debit'])||'', credit:byExact(['Credit'])||'', balance:base.balance},
+    amex:{date:byExact(['Date'])||base.date, description:byExact(['Description'])||base.description, amount:byExact(['Amount'])||base.amount, debit:'', credit:'', balance:base.balance},
+    generic:base,
+    auto:base
+  };
+  return maps[preset] || base;
+}
+function applySelectedPreset(){
+  if(!columns.length) return;
+  mapping = presetMapping(columns, $('bankPreset')?.value || 'auto');
+  if($('mappingModal')?.classList.contains('open')) openMapping(columns);
+  toast('Preset applied');
+}
+function inferPresetFromFileName(name=''){
+  const n=norm(name);
+  if(n.includes('chase')) return 'chase';
+  if(n.includes('america') || n.includes('boa')) return 'boa';
+  if(n.includes('wells')) return 'wells';
+  if(n.includes('capital')) return 'capitalone';
+  if(n.includes('amex') || n.includes('american express')) return 'amex';
+  return 'auto';
+}
+
+function openMapping(headers){
+  const grid = $('mappingGrid'); grid.innerHTML='';
+  const fields = [
+    ['date','Date'], ['description','Description / Merchant'], ['amount','Amount'],
+    ['debit','Debit column'], ['credit','Credit column'], ['balance','Balance']
+  ];
+  fields.forEach(([key,label])=>{
+    const wrap=document.createElement('label'); wrap.textContent=label;
+    const sel=document.createElement('select'); sel.id='map_'+key;
+    sel.innerHTML = `<option value="">Not used</option>` + headers.map(h=>`<option value="${escapeHTML(h)}">${escapeHTML(h)}</option>`).join('');
+    sel.value = mapping[key] || '';
+    wrap.appendChild(sel); grid.appendChild(wrap);
+  });
+  $('mappingModal').classList.add('open');
+}
+
+function escapeHTML(s){ return String(s??'').replace(/[&<>'"]/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[c])); }
+
+function cleanMerchant(desc){
+  let s = String(desc||'').toUpperCase();
+  s = s.replace(/\b(POS|PURCHASE|DEBIT|CREDIT|CARD|RECURRING|PAYMENT|ACH|WEB|ONLINE|CHECKCARD|VISA|MC|WITHDRAWAL|AUTOPAY|BILLPAY|SQ\*)\b/g,' ');
+  s = s.replace(/\b\d{3,}\b/g,' ');
+  s = s.replace(/\b(USA|US|CO|CA|NY|TX|FL|IL|MI|AZ|WA|OR|PA|OH|NC|GA|DENVER|CHICAGO)\b/g,' ');
+  s = s.replace(/[\*#\/\-_\.]+/g,' ').replace(/\s+/g,' ').trim();
+  const known = [
+    ['APPLE','Apple'],['AMZN','Amazon'],['AMAZON','Amazon'],['STARBUCKS','Starbucks'],['MCDONALD','McDonald\'s'],['CHIPOTLE','Chipotle'],['UBER EATS','Uber Eats'],['UBER','Uber'],['LYFT','Lyft'],['SHELL','Shell'],['CHEVRON','Chevron'],['KING SOOPERS','King Soopers'],['SAFEWAY','Safeway'],['TARGET','Target'],['WALMART','Walmart'],['COSTCO','Costco'],['NETFLIX','Netflix'],['SPOTIFY','Spotify'],['HULU','Hulu'],['COMCAST','Comcast'],['XFINITY','Xfinity'],['T MOBILE','T-Mobile'],['TMOBILE','T-Mobile'],['VERIZON','Verizon'],['AT T','AT&T'],['GEICO','GEICO'],['PROGRESSIVE','Progressive'],['STATE FARM','State Farm'],['RENT','Rent'],['ZELLE','Zelle'],['VENMO','Venmo'],['CASH APP','Cash App'],['ATM','ATM'],['OVERDRAFT','Overdraft Fee'],['FEE','Bank Fee'],['PAYROLL','Payroll'],['DIRECT DEP','Direct Deposit']
+  ];
+  const hit = known.find(([k]) => s.includes(k));
+  if(hit) return hit[1];
+  if(!s) return 'Unknown Merchant';
+  return s.toLowerCase().split(' ').slice(0,4).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+}
+
+function categorize(desc, merchant, amount){
+  const t = norm(desc + ' ' + merchant);
+  let category='Other', label='want';
+  if(amount > 0 || /payroll|direct dep|deposit|salary|wage|refund/.test(t)){ category='Income'; label='need'; }
+  else if(/rent|mortgage|apartment|property/.test(t)){ category='Housing'; label='need'; }
+  else if(/grocery|king soopers|safeway|trader joe|whole foods|costco|walmart market/.test(t)){ category='Food'; label='need'; }
+  else if(/restaurant|starbucks|chipotle|mcdonald|doordash|uber eats|grubhub|coffee|bar|cafe|pizza/.test(t)){ category='Food'; label='want'; }
+  else if(/netflix|spotify|hulu|apple|google|youtube|prime|adobe|icloud|subscription|patreon/.test(t)){ category='Subscriptions'; label='want'; }
+  else if(/shell|chevron|gas|uber|lyft|parking|transit|metro|airline|united|delta/.test(t)){ category='Transportation'; label='need'; }
+  else if(/xfinity|comcast|verizon|t mobile|tmobile|at t|electric|utility|water|internet|phone/.test(t)){ category='Utilities'; label='need'; }
+  else if(/insurance|geico|progressive|state farm/.test(t)){ category='Insurance'; label='need'; }
+  else if(/loan|credit card|student|debt|payment/.test(t) && amount < 0){ category='Debt'; label='need'; }
+  else if(/target|amazon|amzn|best buy|etsy|shop|store|nordstrom|ikea/.test(t)){ category='Shopping'; label='want'; }
+  else if(/fee|overdraft|interest charge|late fee|foreign transaction/.test(t)){ category='Fees'; label='waste'; }
+  else if(/atm|cash withdrawal/.test(t)){ category='Cash'; label='unknown'; }
+  else if(/zelle|venmo|cash app|transfer|ach/.test(t)){ category='Transfers'; label='unknown'; }
+  if(category==='Other') label='unknown';
+  return {category,label};
+}
+
+function normalizeAmountForAccount(desc, amount, accountType){
+  const t=norm(desc);
+  if(accountType==='credit_card'){
+    const isPayment=/payment|thank you|autopay|credit card payment|online payment|received|refund|return|cashback|reward/.test(t);
+    if(isPayment) return Math.abs(amount);
+    return -Math.abs(amount);
+  }
+  return amount;
+}
+
+function buildTransactions(){
+  const accountType = $('accountType')?.value || 'checking';
+  transactions = rawRows.map((r,idx)=>{
+    const date = parseDate(r[mapping.date]);
+    const desc = r[mapping.description] ?? Object.values(r).join(' ');
+    let amount = 0;
+    if(mapping.amount) amount = num(r[mapping.amount]);
+    else amount = num(r[mapping.credit]) - num(r[mapping.debit]);
+    if(mapping.debit && num(r[mapping.debit]) && !mapping.amount) amount = -Math.abs(num(r[mapping.debit]));
+    if(mapping.credit && num(r[mapping.credit]) && !mapping.amount) amount = Math.abs(num(r[mapping.credit]));
+    amount = normalizeAmountForAccount(desc, amount, accountType);
+    const originalMerchant = cleanMerchant(desc);
+    const cat = categorize(desc, originalMerchant, amount);
+    let t = {idx,date, dateISO: date?date.toISOString().slice(0,10):'', desc:String(desc||''), originalMerchant, merchant:originalMerchant, amount, balance: mapping.balance?num(r[mapping.balance]):null, include:true, recurringOverride:'auto', ...cat};
+    const rKey = ruleKeyForMerchant(originalMerchant);
+    if(merchantRules[rKey]) t = {...t, ...merchantRules[rKey]};
+    const key = makeTxKey(t); t.key = key;
+    if(txOverrides[key]) t = {...t, ...txOverrides[key], key};
+    return t;
+  }).filter(t=>t.date || t.desc || t.amount);
+  transactions.sort((a,b)=>(a.date||0)-(b.date||0));
+  analyze();
+}
+function statementHealth(){
+  const issues=[]; let score=0;
+  if(mapping.date) score++; else issues.push('No date column mapped.');
+  if(mapping.description) score++; else issues.push('No description/merchant column mapped.');
+  if(mapping.amount || (mapping.debit && mapping.credit)) score++; else issues.push('No usable amount/debit/credit column mapped.');
+  if(transactions.length) score++; else issues.push('No transactions were parsed.');
+  const dated=transactions.filter(t=>t.date).length;
+  if(transactions.length && dated/transactions.length>.9) score++; else if(transactions.length) issues.push(`${transactions.length-dated} transaction rows have unclear dates.`);
+  const zero=transactions.filter(t=>!t.amount).length; if(zero>Math.max(2,transactions.length*.15)) issues.push(`${zero} rows have zero or unreadable amounts.`);
+  if(!mapping.balance) issues.push('Balance column was not found. Forecast will use the balance you enter manually.');
+  if(importMeta?.warnings?.length) issues.push(...importMeta.warnings);
+  const confidence = score>=5 && issues.length<=1 ? 'high' : score>=3 ? 'medium' : 'low';
+  return {confidence,issues,score,dated,zero};
+}
+function openImportReview(){
+  const s=getStats(), h=statementHealth();
+  const dates=transactions.map(t=>t.date).filter(Boolean).sort((a,b)=>a-b);
+  const range=dates.length ? `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length-1])}` : 'Unknown';
+  const className = h.confidence==='high'?'health-high':h.confidence==='medium'?'health-medium':'health-low';
+  $('importReviewGrid').innerHTML=`
+    <div class="review-card"><b>Transactions found</b><strong>${transactions.length}</strong></div>
+    <div class="review-card"><b>Date range</b><strong>${escapeHTML(range)}</strong></div>
+    <div class="review-card"><b>Import confidence</b><strong class="${className}">${h.confidence.toUpperCase()}</strong></div>
+    <div class="review-card"><b>Money in</b><strong>${money(s.income)}</strong></div>
+    <div class="review-card"><b>Money out</b><strong>${money(s.out)}</strong></div>
+    <div class="review-card"><b>Source</b><strong>${escapeHTML(importMeta.source||'CSV')}</strong></div>`;
+  $('importIssues').innerHTML = h.issues.length ? h.issues.slice(0,8).map(x=>`<div>${escapeHTML(x)}</div>`).join('') : '<div>Import looks healthy. You can still review transactions and edit categories afterward.</div>';
+  $('importReviewModal').classList.add('open');
+}
+function analyzeImportedStatement(fileName, source='csv', warnings=[]){
+  importMeta={source,fileName,warnings,skippedRows:0};
+  buildTransactions();
+  $('fileName').textContent=fileName || `${source} import`;
+  openImportReview();
+}
+function analyze(){
+  renderTransactions();
+  renderSummary();
+  renderCategories();
+  renderSubscriptions();
+  renderFlags();
+  recalcBudget();
+  saveState();
+}
+
+function filterTx(t){
+  if(txFilter==='all') return true;
+  if(txFilter==='unknown') return t.label==='unknown';
+  if(txFilter==='waste') return t.label==='waste';
+  if(txFilter==='fees') return t.category==='Fees';
+  if(txFilter==='subscriptions') return t.category==='Subscriptions' || t.recurringOverride==='yes';
+  if(txFilter==='large') return t.amount<0 && Math.abs(t.amount)>=250;
+  if(txFilter==='ignored') return t.include===false;
+  return true;
+}
+
+function labelChip(label){ return `<span class="chip ${escapeHTML(label)}">${escapeHTML(label)}</span>`; }
+
+function renderTransactions(){
+  const body=$('txBody');
+  if(!transactions.length){ body.innerHTML='<tr><td colspan="8"><div class="empty">No transactions yet. Upload a CSV or load sample data.</div></td></tr>'; if($('txFilterStat')) $('txFilterStat').textContent='0 transactions'; return; }
+  const rows = transactions.map((t,i)=>({t,i})).filter(x=>filterTx(x.t));
+  if($('txFilterStat')) $('txFilterStat').textContent=`${rows.length} shown · ${transactions.length} total`;
+  if(!rows.length){ body.innerHTML='<tr><td colspan="8"><div class="empty">No transactions match this filter.</div></td></tr>'; return; }
+  body.innerHTML = rows.map(({t,i})=>`<tr class="${t.include===false?'ignored':''}">
+    <td>${fmtDate(t.date)}</td>
+    <td><input class="tx-input merchant" value="${escapeHTML(t.merchant)}" onchange="updateTx(${i},'merchant',this.value,true)"></td>
+    <td>${escapeHTML(t.desc)}</td>
+    <td><select class="tx-select" onchange="updateTx(${i},'category',this.value,true)">${categories.map(c=>`<option value="${c}" ${t.category===c?'selected':''}>${c}</option>`).join('')}</select></td>
+    <td><select class="tx-select" onchange="updateTx(${i},'label',this.value,true)">${labels.map(l=>`<option value="${l}" ${t.label===l?'selected':''}>${l}</option>`).join('')}</select><div style="margin-top:6px;">${labelChip(t.label)}</div></td>
+    <td><label class="checkline"><input type="checkbox" ${t.include!==false?'checked':''} onchange="updateTx(${i},'include',this.checked,false)"> use</label></td>
+    <td><select class="tx-select" onchange="updateTx(${i},'recurringOverride',this.value,true)"><option value="auto" ${t.recurringOverride==='auto'?'selected':''}>Auto</option><option value="yes" ${t.recurringOverride==='yes'?'selected':''}>Yes</option><option value="no" ${t.recurringOverride==='no'?'selected':''}>No</option></select></td>
+    <td class="${t.amount>=0?'amount-pos':'amount-neg'}">${money(t.amount)}</td>
+  </tr>`).join('');
+}
+
+function updateTx(i, field, value, saveRule=false){
+  const t=transactions[i]; if(!t) return;
+  if(field==='include') value=!!value;
+  t[field]=value;
+  txOverrides[t.key]=txOverrides[t.key]||{};
+  txOverrides[t.key][field]=value;
+  if(saveRule && ['merchant','category','label','recurringOverride'].includes(field)){
+    const k=ruleKeyForMerchant(t.originalMerchant || t.merchant);
+    merchantRules[k]=merchantRules[k]||{};
+    ['merchant','category','label','recurringOverride'].forEach(prop=>merchantRules[k][prop]=t[prop]);
+  }
+  analyze();
+  toast(saveRule ? 'Saved merchant rule' : 'Transaction updated');
+}
+function getStats(){
+  const txs = activeTx();
+  const income = txs.filter(t=>t.amount>0 && t.category!=='Transfers').reduce((s,t)=>s+t.amount,0);
+  const out = txs.filter(t=>t.amount<0 && t.category!=='Transfers').reduce((s,t)=>s+Math.abs(t.amount),0);
+  const fees = txs.filter(t=>t.category==='Fees').reduce((s,t)=>s+Math.abs(t.amount),0);
+  const unknown = txs.filter(t=>t.label==='unknown').length;
+  const byCat={}; const byMerch={};
+  txs.filter(t=>t.amount<0 && t.category!=='Transfers').forEach(t=>{ byCat[t.category]=(byCat[t.category]||0)+Math.abs(t.amount); byMerch[t.merchant]=(byMerch[t.merchant]||0)+Math.abs(t.amount); });
+  const topCat = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+  const topMerch = Object.entries(byMerch).sort((a,b)=>b[1]-a[1])[0];
+  return {income,out,net:income-out,fees,unknown,byCat,byMerch,topCat,topMerch};
+}
+
+function renderSummary(){
+  const s=getStats();
+  $('moneyIn').textContent=money(s.income); $('moneyOut').textContent=money(s.out);
+  $('moneyInNote').textContent=transactions.length ? 'Deposits and income-like credits found.' : 'Upload a statement to calculate income.';
+  $('moneyOutNote').textContent=transactions.length ? `${activeTx().filter(t=>t.amount<0).length} outgoing transactions reviewed.` : 'Spending, fees, bills, and withdrawals.';
+  $('netResult').textContent=money(s.net); $('topDrain').textContent=s.topCat ? s.topCat[0] : '—'; $('feesTotal').textContent=money(s.fees); $('unknownCount').textContent=s.unknown;
+  const suggestions=[];
+  const subs = detectSubscriptions();
+  if(s.fees>0) suggestions.push(['Review bank fees', `${money(s.fees)} in fees found. These are usually the easiest waste category to attack first.`]);
+  if(subs.length) suggestions.push(['Review recurring charges', `${subs.length} recurring merchant${subs.length>1?'s':''} detected. Estimated monthly load: ${money(subs.reduce((a,b)=>a+b.monthly,0))}.`]);
+  if(s.topCat) suggestions.push([`Reduce ${s.topCat[0]} first`, `This is the largest spending category at ${money(s.topCat[1])}. Even a 10% cut frees up ${money(s.topCat[1]*.1)}.`]);
+  if(s.unknown) suggestions.push(['Label unknown transactions', `${s.unknown} transaction${s.unknown>1?'s':''} need review before the budget is fully trusted.`]);
+  $('fixFirst').innerHTML = suggestions.length ? suggestions.slice(0,5).map((x,idx)=>`<div class="fix-card ${idx===0?'urgent':''}"><div class="fix-top"><strong>${escapeHTML(x[0])}</strong><span class="chip">fix first</span></div><small>${escapeHTML(x[1])}</small></div>`).join('') : '<div class="empty">Upload a statement to generate fix-first suggestions.</div>';
+}
+
+function renderCategories(){
+  const s=getStats(); const total = Object.values(s.byCat).reduce((a,b)=>a+b,0);
+  const cards=$('categoryCards');
+  const entries=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]);
+  $('categoryEmpty').style.display=entries.length?'none':'block';
+  cards.innerHTML=entries.map(([k,v])=>`<div class="item"><div class="item-top"><strong>${escapeHTML(k)}</strong><b>${money(v)}</b></div><small>${Math.round((v/Math.max(total,1))*100)}% of outgoing spend</small><div class="bar"><div class="fill" style="width:${Math.round((v/Math.max(total,1))*100)}%"></div></div></div>`).join('');
+}
+
+function detectSubscriptions(){
+  const groups={};
+  activeTx().filter(t=>t.amount<0 && !['Transfers','Cash','Fees'].includes(t.category)).forEach(t=>{
+    const key=ruleKeyForMerchant(t.merchant);
+    groups[key]=groups[key]||[]; groups[key].push(t);
+  });
+  const subs=[];
+  Object.entries(groups).forEach(([merchantKey,arr])=>{
+    const merchant = arr[0]?.merchant || merchantKey;
+    if(arr.length<2 && !arr.some(t=>t.recurringOverride==='yes')) return;
+    arr.sort((a,b)=>a.date-b.date);
+    const amounts=arr.map(t=>Math.abs(t.amount));
+    const avg=amounts.reduce((a,b)=>a+b,0)/amounts.length;
+    const variance=Math.max(...amounts.map(a=>Math.abs(a-avg)));
+    const days=[]; for(let i=1;i<arr.length;i++) days.push((arr[i].date-arr[i-1].date)/(1000*60*60*24));
+    const avgDays=days.reduce((a,b)=>a+b,0)/Math.max(days.length,1);
+    const recurring = variance <= Math.max(3,avg*.18) && avgDays>=6 && avgDays<=45;
+    const forcedYes = arr.some(t=>t.recurringOverride==='yes');
+    const forcedNo = arr.every(t=>t.recurringOverride==='no');
+    const knownSub = arr.some(t=>t.category==='Subscriptions' || /subscription|recurring|bill/.test(norm(t.desc)));
+    if(!forcedNo && (forcedYes || recurring || knownSub)){
+      let freq='monthly'; if(avgDays<10) freq='weekly'; else if(avgDays<20) freq='biweekly'; else if(avgDays>32) freq='occasional/monthly';
+      let monthly = freq==='weekly'?avg*4.33:freq==='biweekly'?avg*2.17:avg;
+      subs.push({merchant,amount:avg,monthly,yearly:monthly*12,last:arr[arr.length-1].date, count:arr.length, freq});
+    }
+  });
+  return subs.sort((a,b)=>b.monthly-a.monthly);
+}
+
+function renderSubscriptions(){
+  const subs=detectSubscriptions();
+  $('subsList').innerHTML = subs.length ? subs.map(s=>`<div class="item"><div class="item-top"><strong>${escapeHTML(s.merchant)}</strong><span class="chip">${escapeHTML(s.freq)}</span></div><small>${money(s.amount)} average charge · ${money(s.monthly)}/mo · ${money(s.yearly)}/yr · last charged ${fmtDate(s.last)} · ${s.count} hits</small></div>`).join('') : '<div class="empty">No recurring charges detected yet.</div>';
+}
+
+function renderFlags(){
+  const txs=activeTx();
+  const flags=[];
+  const fees=txs.filter(t=>t.category==='Fees'); if(fees.length) flags.push(['Fees detected', `${fees.length} fee transaction${fees.length>1?'s':''} totaling ${money(fees.reduce((a,b)=>a+Math.abs(b.amount),0))}.`, 'waste']);
+  const sorted=[...txs].filter(t=>t.amount<0).sort((a,b)=>a.date-b.date);
+  for(let i=0;i<sorted.length;i++) for(let j=i+1;j<sorted.length;j++){
+    const a=sorted[i], b=sorted[j];
+    const dayDiff=Math.abs((b.date-a.date)/(1000*60*60*24));
+    if(dayDiff>3) break;
+    if(ruleKeyForMerchant(a.merchant)===ruleKeyForMerchant(b.merchant) && Math.abs(Math.abs(a.amount)-Math.abs(b.amount))<1) flags.push(['Possible duplicate charge', `${a.merchant} charged about ${money(Math.abs(a.amount))} twice within ${Math.round(dayDiff)} day${dayDiff===1?'':'s'}.`, 'unknown']);
+  }
+  const daily={}; txs.filter(t=>t.amount<0 && t.category!=='Transfers').forEach(t=>{daily[t.dateISO]=(daily[t.dateISO]||0)+Math.abs(t.amount)});
+  const vals=Object.values(daily); const avg=vals.reduce((a,b)=>a+b,0)/Math.max(vals.length,1);
+  Object.entries(daily).filter(([d,v])=>v>Math.max(avg*2.5,250)).slice(0,4).forEach(([d,v])=>flags.push(['Spending spike', `${money(v)} went out on ${fmtDate(new Date(d))}, above your normal daily pattern.`, 'want']));
+  const unknown=txs.filter(t=>t.label==='unknown'); if(unknown.length) flags.push(['Unknown transactions need labels', `${unknown.length} item${unknown.length>1?'s':''} could not be confidently categorized.`, 'unknown']);
+  const large=txs.filter(t=>t.amount<0 && Math.abs(t.amount)>500 && !['Housing','Transfers','Debt'].includes(t.category));
+  large.forEach(t=>flags.push(['Large unusual charge', `${t.merchant} for ${money(Math.abs(t.amount))} on ${fmtDate(t.date)}.`, 'unknown']));
+  const ignored=transactions.filter(t=>t.include===false).length; if(ignored) flags.push(['Ignored transactions', `${ignored} transaction${ignored>1?'s are':' is'} excluded from totals and forecast analysis.`, 'unknown']);
+  $('flagsList').innerHTML = flags.length ? flags.slice(0,10).map(f=>`<div class="item"><div class="item-top"><strong>${escapeHTML(f[0])}</strong><span class="chip ${f[2]}">${f[2]}</span></div><small>${escapeHTML(f[1])}</small></div>`).join('') : '<div class="empty">No major flags found yet.</div>';
+}
+function addBill(b={name:'',amount:'',date:''}){
+  bills.push({name:b.name||'', amount:b.amount||'', date:b.date||''});
+  renderBills(); saveState();
+}
+function renderBills(){
+  const box=$('bills');
+  box.innerHTML = bills.map((b,i)=>`<div class="bill-row" style="margin-top:8px;">
+    <input placeholder="Bill name" value="${escapeHTML(b.name)}" oninput="bills[${i}].name=this.value; saveState();">
+    <input type="number" step="0.01" placeholder="Amount" value="${escapeHTML(b.amount)}" oninput="bills[${i}].amount=this.value; recalcBudget(); saveState();">
+    <input type="date" value="${escapeHTML(b.date)}" oninput="bills[${i}].date=this.value; recalcBudget(); saveState();">
+    <button class="small-x" onclick="bills.splice(${i},1); renderBills(); recalcBudget(); saveState();">×</button>
+  </div>`).join('') || '<div class="hint" style="margin-top:8px;">Add rent, utilities, insurance, debt payments, groceries estimate, or any required expense before your next paycheck.</div>';
+}
+
+function getPlanEnd(start){
+  const mode=$('planMode')?.value || 'runway';
+  const payDate=$('payDate').value ? new Date($('payDate').value+'T12:00:00') : null;
+  const custom=$('planEndDate').value ? new Date($('planEndDate').value+'T12:00:00') : null;
+  let end=new Date(start);
+  if(mode==='income' && payDate) end=payDate;
+  else if(mode==='date' && custom) end=custom;
+  else if(mode==='month') end=new Date(start.getFullYear(), start.getMonth()+1, 0, 12, 0, 0);
+  else if(mode==='no_income') end.setDate(end.getDate()+30);
+  else end.setDate(end.getDate()+30);
+  if(end<start){ end=new Date(start); end.setDate(end.getDate()+1); }
+  return end;
+}
+
+function estimateDailyEssentials(){
+  const manual=num($('essentialsDaily')?.value);
+  if(manual>0) return {daily:manual, source:'manual'};
+  const essentialCats=new Set(['Food','Transportation','Utilities']);
+  const essentialTx=activeTx().filter(t=>t.amount<0 && (essentialCats.has(t.category) || t.label==='need'));
+  if(!essentialTx.length) return {daily:0, source:'none'};
+  const dates=activeTx().map(t=>t.date).filter(Boolean).sort((a,b)=>a-b);
+  const span=dates.length ? Math.max(7, Math.ceil((dates.at(-1)-dates[0])/(1000*60*60*24))+1) : 30;
+  const total=essentialTx.reduce((s,t)=>s+Math.abs(t.amount),0);
+  return {daily:total/span, source:'history'};
+}
+
+function modeLabel(mode){
+  return ({runway:'Runway', date:'Specific date', month:'Rest of month', income:'Income date', no_income:'No expected income'})[mode] || 'Plan';
+}
+
+function renderRiskReview(context={}){
+  const risks=[];
+  const txs=activeTx();
+  const unknown=txs.filter(t=>t.label==='unknown').length;
+  const ignored=transactions.filter(t=>t.include===false).length;
+  const subs=detectSubscriptions();
+  const current=num($('currentBalance')?.value);
+  const buffer=num($('buffer')?.value);
+  const knownBills=bills.filter(b=>num(b.amount)>0 && b.date).length;
+  const hasStatement=transactions.length>0;
+  if(!hasStatement) risks.push(['bad','No statement uploaded','The tool can still forecast from manual inputs, but it cannot estimate habits or detect subscriptions.']);
+  else risks.push(['good','Statement loaded',`${txs.length} active transaction${txs.length===1?'':'s'} are being used for analysis.`]);
+  if(unknown>3) risks.push(['bad','Too many unknowns',`${unknown} active transactions are still unknown. Label them to improve category and essentials estimates.`]);
+  else if(hasStatement) risks.push(['good','Categories look usable',`${unknown} unknown transaction${unknown===1?'':'s'} remain.`]);
+  if(!knownBills) risks.push(['bad','No upcoming bills entered','Safe-to-spend can be too optimistic if rent, utilities, insurance, or debt payments are missing.']);
+  else risks.push(['good','Upcoming bills included',`${knownBills} scheduled bill${knownBills===1?'':'s'} are included in the forecast.`]);
+  if(buffer<=0) risks.push(['bad','No buffer set','A zero buffer makes the safe-to-spend number look better than it really is.']);
+  if(subs.length && !bills.some(b=>/subscription|netflix|spotify|apple|hulu|phone|internet|comcast|xfinity/i.test(b.name||''))) risks.push(['warn','Detected recurring charges',`${subs.length} recurring merchant${subs.length===1?'':'s'} found. Add the ones that will hit during this forecast as bills.`]);
+  if(ignored) risks.push(['warn','Transactions excluded',`${ignored} transaction${ignored===1?' is':'s are'} ignored. That is fine for transfers, but double-check excluded spending.`]);
+  if(current<=0) risks.push(['bad','Current balance missing','The safe-to-spend engine needs your actual account balance to be meaningful.']);
+  if(context.lowBelowBuffer) risks.push(['bad','Buffer breach risk',`Projected balance drops below your ${money(buffer)} buffer on ${fmtDate(context.lowDate)}.`]);
+  else if(current>0 && buffer>0) risks.push(['good','Buffer protected','The current forecast keeps projected balance above your buffer.']);
+  const html=risks.slice(0,8).map(([kind,title,body])=>`<div class="risk-row ${kind==='good'?'good':kind==='bad'?'bad':''}"><div class="risk-icon">${kind==='good'?'✓':kind==='bad'?'!':'?'}</div><div><strong>${escapeHTML(title)}</strong><br><small>${escapeHTML(body)}</small></div></div>`).join('');
+  if($('riskReview')) $('riskReview').innerHTML=html || '<div class="empty">No risk review available yet.</div>';
+}
+
+function renderV4Hero({current=0,billTotal=0,protectedTotal=0,essentialTotal=0,safeTotal=0,safeDaily=0,days=1,mode='runway',low={bal:0},buffer=0,end=new Date(),confidence='medium'}={}){
+  const safeDisplay=Math.max(0,safeTotal);
+  if($('heroSafeAmount')) $('heroSafeAmount').textContent=money(safeDisplay);
+  if($('heroSafeText')) $('heroSafeText').textContent = safeTotal>=0
+    ? `You can spend about ${money(safeDisplay)} through ${fmtDate(end)} after known bills, estimated essentials, savings, and protected buffer. That is about ${money(Math.max(0,safeDaily))}/day for ${days} day${days===1?'':'s'}.`
+    : `This plan is short by ${money(Math.abs(safeTotal))}. Required bills, essentials, savings, and buffer exceed the money currently counted.`;
+  if($('heroMode')) $('heroMode').textContent=modeLabel(mode);
+  if($('heroDaily')) $('heroDaily').textContent=`${money(Math.max(0,safeDaily))}/day`;
+  if($('heroLow')) $('heroLow').textContent=`Lowest balance: ${money(low?.bal||0)}`;
+  if($('heroBuffer')){ $('heroBuffer').textContent = buffer>0 ? (low?.bal>=buffer?'Buffer protected':'Buffer at risk') : 'No buffer set'; $('heroBuffer').className='status-pill '+(buffer>0 && low?.bal>=buffer?'good':buffer>0?'bad':''); }
+  const totalBase=Math.max(current + Math.max(0, safeTotal), billTotal+protectedTotal+essentialTotal+Math.max(0,safeTotal), 1);
+  const items=[['Spoken for',billTotal,'Known bills'],['Protected',protectedTotal,'Buffer + savings'],['Essentials',essentialTotal,'Daily basics estimate'],['Flexible',Math.max(0,safeTotal),'Safe to spend']];
+  if($('breakdownBars')) $('breakdownBars').innerHTML=items.map(([name,val,desc])=>`<div class="break-row"><div><div class="break-name">${name}</div><small style="color:rgba(255,255,255,.48)">${desc}</small></div><div class="break-track"><div class="break-fill" style="width:${Math.min(100,Math.round((val/totalBase)*100))}%"></div></div><div class="break-amt">${money(val)}</div></div>`).join('');
+}
+
+function buildReport(){
+  const s=getStats();
+  const subs=detectSubscriptions();
+  const topCats=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const state=v4BudgetState||{};
+  const fixItems=[];
+  if(s.fees>0) fixItems.push(`Review ${money(s.fees)} in fees.`);
+  if(s.unknown>0) fixItems.push(`Label ${s.unknown} unknown transaction${s.unknown===1?'':'s'}.`);
+  if(subs.length) fixItems.push(`Review recurring charges totaling about ${money(subs.reduce((a,b)=>a+b.monthly,0))}/month.`);
+  if(state.safeTotal<0) fixItems.push(`Reduce spending or add confirmed income; the plan is short by ${money(Math.abs(state.safeTotal))}.`);
+  else if(isFinite(state.safeDaily)) fixItems.push(`Keep flexible spending near ${money(Math.max(0,state.safeDaily))}/day for this plan.`);
+  if(!fixItems.length) fixItems.push('Upload a statement and enter budget inputs for specific recommendations.');
+  const reportHTML=`
+    <div>
+      <h4>Monthly Money Report</h4>
+      <small>StatementIQ summary generated from active transactions and current budget inputs.</small>
+    </div>
+    <div class="report-grid">
+      <div class="report-box"><b>Money in</b><strong>${money(s.income)}</strong></div>
+      <div class="report-box"><b>Money out</b><strong>${money(s.out)}</strong></div>
+      <div class="report-box"><b>Net result</b><strong>${money(s.net)}</strong></div>
+      <div class="report-box"><b>Safe to spend</b><strong>${money(Math.max(0,state.safeTotal||0))}</strong></div>
+    </div>
+    <div class="report-box"><b>Where money went</b><ul class="report-list">${topCats.length?topCats.map(([k,v])=>`<li>${escapeHTML(k)}: ${money(v)}</li>`).join(''):'<li>No category data yet.</li>'}</ul></div>
+    <div class="report-box"><b>Recurring charges</b><ul class="report-list">${subs.length?subs.slice(0,5).map(x=>`<li>${escapeHTML(x.merchant)}: ${money(x.monthly)}/month estimated</li>`).join(''):'<li>No recurring charges detected yet.</li>'}</ul></div>
+    <div class="report-box"><b>Fix first</b><ul class="report-list">${fixItems.slice(0,6).map(x=>`<li>${escapeHTML(x)}</li>`).join('')}</ul></div>`;
+  if($('monthlyReport')) $('monthlyReport').innerHTML=reportHTML;
+}
+
+function downloadText(filename, text, type='text/plain'){
+  const blob=new Blob([text],{type}); const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function cleanedCsv(){
+  const cols=['date','merchant','description','category','label','include','recurring','amount','balance'];
+  const rows=transactions.map(t=>[t.dateISO,t.merchant,t.desc,t.category,t.label,t.include!==false,t.recurringOverride,t.amount,t.balance??'']);
+  return [cols,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+}
+function summaryJson(){
+  return JSON.stringify({generatedAt:new Date().toISOString(),stats:getStats(),subscriptions:detectSubscriptions(),budget:v4BudgetState,transactions:transactions.length},null,2);
+}
+function recalcBudget(){
+  const current=num($('currentBalance').value), buffer=num($('buffer').value), payAmt=num($('payAmount').value), savings=num($('savingsGoal').value);
+  const mode=$('planMode')?.value || 'runway';
+  const certainty=$('incomeCertainty')?.value || 'confirmed';
+  const payDate=$('payDate').value ? new Date($('payDate').value+'T12:00:00') : null;
+  const start=new Date(); start.setHours(12,0,0,0);
+  const end=getPlanEnd(start); end.setHours(12,0,0,0);
+  const days=Math.max(1, Math.ceil((end-start)/(1000*60*60*24)) || 1);
+  const upcomingBills=bills.filter(b=>b.date && new Date(b.date+'T12:00:00')<=end && new Date(b.date+'T12:00:00')>=start);
+  const billTotal=upcomingBills.reduce((s,b)=>s+num(b.amount),0);
+  const incomeInsideWindow = payDate && payDate<=end && payDate>=start && payAmt>0 && mode!=='no_income';
+  const confirmedIncome = incomeInsideWindow && certainty==='confirmed' ? payAmt : 0;
+  const shownIncome = incomeInsideWindow ? payAmt : 0;
+  const essentialEstimate=estimateDailyEssentials();
+  const essentialTotal=essentialEstimate.daily * days;
+  const protectedTotal = buffer + savings;
+  const safeTotal = current + confirmedIncome - billTotal - essentialTotal - protectedTotal;
+  const safeDaily = safeTotal / days;
+
+  $('safeSpend').textContent=money(Math.max(0,safeTotal));
+  $('safeSpendNote').textContent = safeTotal>=0 ? `${money(Math.max(0,safeDaily))}/day for ${days} day${days>1?'s':''}. ${certainty!=='confirmed' && shownIncome ? 'Likely/possible income is not counted.' : ''}` : `Short by ${money(Math.abs(safeTotal))} after bills, essentials, savings, and buffer.`;
+  $('safeMetric').classList.toggle('danger', safeTotal<0);
+
+  const timeline=[]; let bal=current;
+  for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
+    const iso=d.toISOString().slice(0,10); const events=[];
+    if(payDate && iso===payDate.toISOString().slice(0,10) && payAmt && mode!=='no_income'){
+      if(certainty==='confirmed'){ bal+=payAmt; events.push(`Confirmed income +${money(payAmt)}`); }
+      else events.push(`${certainty[0].toUpperCase()+certainty.slice(1)} income not counted +${money(payAmt)}`);
+    }
+    bills.forEach(b=>{ if(b.date===iso){ bal-=num(b.amount); events.push(`${b.name||'Bill'} -${money(num(b.amount))}`); }});
+    if(essentialEstimate.daily>0){ bal-=essentialEstimate.daily; events.push(`Estimated essentials -${money(essentialEstimate.daily)}`); }
+    timeline.push({date:new Date(d), bal, events});
+  }
+  const low=timeline.length ? timeline.reduce((m,d)=>d.bal<m.bal?d:m,timeline[0]) : {bal:current,date:start};
+  $('lowBalance').textContent=money(low.bal || 0); $('lowMetric').classList.toggle('danger', low.bal<buffer);
+  $('lowBalanceNote').textContent = low.bal<buffer ? `Drops below buffer on ${fmtDate(low.date)}.` : `Lowest point is ${fmtDate(low.date)}.`;
+  renderRiskReview({lowBelowBuffer: low.bal<buffer, lowDate: low.date});
+  $('timeline').innerHTML = timeline.length ? timeline.map(d=>`<div class="day ${d.bal<buffer?'low':''}"><div class="day-date">${fmtDate(d.date)}</div><div class="day-events">${d.events.length?d.events.map(escapeHTML).join('<br>'):'No scheduled movement'}</div><div class="day-bal">${money(d.bal)}</div></div>`).join('') : '<div class="empty">Enter budget inputs to see projected balance by date.</div>';
+
+  if($('bucketGrid')){
+    const riskUnknown=activeTx().filter(t=>t.label==='unknown').length;
+    $('bucketGrid').innerHTML=`
+      <div class="bucket"><b>Spoken For</b><strong>${money(billTotal)}</strong><small>${upcomingBills.length} known bill${upcomingBills.length===1?'':'s'} inside this plan.</small></div>
+      <div class="bucket"><b>Protected</b><strong>${money(protectedTotal)}</strong><small>${money(buffer)} buffer + ${money(savings)} savings goal.</small></div>
+      <div class="bucket"><b>Essentials</b><strong>${money(essentialTotal)}</strong><small>${essentialEstimate.source==='history'?'Estimated from statement history.':essentialEstimate.source==='manual'?'Manual daily estimate.':'No essentials estimate entered.'}</small></div>
+      <div class="bucket"><b>Flexible</b><strong>${money(Math.max(0,safeTotal))}</strong><small>${safeTotal<0?'Plan is currently short.':'Available after confirmed money, bills, essentials, and protected money.'}</small></div>`;
+    $('modeChip').textContent=modeLabel(mode);
+    const incomePhrase = shownIncome ? (certainty==='confirmed' ? `${money(shownIncome)} confirmed income is counted.` : `${money(shownIncome)} ${certainty} income is shown but not counted.`) : 'No income is counted in this plan.';
+    $('budgetExplanation').textContent = `${money(current)} balance, plus ${money(confirmedIncome)} counted income, minus ${money(billTotal)} known bills, ${money(essentialTotal)} estimated essentials, and ${money(protectedTotal)} protected money leaves ${money(safeTotal)} flexible through ${fmtDate(end)}. ${incomePhrase}`;
+    let score=0, reasons=[];
+    if(current>0) score++; else reasons.push('current balance missing');
+    if(upcomingBills.length) score++; else reasons.push('no upcoming bills entered');
+    if(buffer>0) score++; else reasons.push('no buffer set');
+    if(transactions.length) score++; else reasons.push('no statement history');
+    if(riskUnknown>3) reasons.push(`${riskUnknown} unknown transactions`);
+    if(essentialEstimate.source!=='none') score++; else reasons.push('essentials not estimated');
+    if(shownIncome && certainty!=='confirmed') reasons.push('income is not confirmed');
+    const conf = score>=4 && riskUnknown<=3 && (!shownIncome || certainty==='confirmed') ? 'high' : score>=2 ? 'medium' : 'low';
+    $('confidencePill').className=`pill ${conf}`;
+    $('confidencePill').textContent=`${conf[0].toUpperCase()+conf.slice(1)} confidence`;
+    $('confidenceReason').textContent = reasons.length ? reasons.slice(0,3).join(' · ') : 'Inputs are complete enough for a reliable forecast.';
+    v4BudgetState={current,billTotal,protectedTotal,essentialTotal,safeTotal,safeDaily,days,mode,low,buffer,end,confidence:conf,confirmedIncome,shownIncome,certainty,upcomingBills:upcomingBills.length};
+    renderV4Hero(v4BudgetState);
+    buildReport();
+  }
+  saveState(false);
+}
+
+function updatePlanningVisibility(){
+  const mode=$('planMode')?.value || 'runway';
+  if($('planEndWrap')) $('planEndWrap').style.display = mode==='date' ? 'grid' : 'none';
+  const showIncome = mode==='income' || mode==='runway' || mode==='date' || mode==='month';
+  ['payDateWrap','payAmountWrap','incomeCertaintyWrap'].forEach(id=>{ if($(id)) $(id).style.display = showIncome && mode!=='no_income' ? 'grid' : 'none'; });
+  recalcBudget();
+}
+
+
+
+function collectPanelItems(id){
+  const el=$(id); if(!el) return [];
+  return Array.from(el.querySelectorAll('.item,.fix-card,.risk-row')).map(node=>({
+    title:(node.querySelector('strong')?.textContent||'').trim(),
+    detail:(node.querySelector('small')?.textContent||node.textContent||'').trim().replace(/\s+/g,' ')
+  })).filter(x=>x.title || x.detail).slice(0,12);
+}
+function buildAiPayload(includeDetails=false){
+  const s=getStats();
+  const topCategories=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([category,amount])=>({category,amount:round2(amount)}));
+  const topMerchants=Object.entries(s.byMerch).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([merchant,amount])=>({merchant,amount:round2(amount)}));
+  const txs=activeTx();
+  const unusual=txs.filter(t=>t.amount<0 && (Math.abs(t.amount)>=250 || t.category==='Fees' || t.label==='unknown')).slice(0,25).map(t=>({date:t.dateISO,merchant:t.merchant,category:t.category,label:t.label,amount:round2(t.amount)}));
+  const payload={
+    generatedAt:new Date().toISOString(),
+    privacyMode:includeDetails?'summary_plus_selected_transactions':'summary_only',
+    monthSummary:{income:round2(s.income),spending:round2(s.out),net:round2(s.net),fees:round2(s.fees),unknownCount:s.unknown,activeTransactions:txs.length,totalTransactions:transactions.length},
+    safeToSpend:{...(v4BudgetState||{}), low:v4BudgetState?.low?{date:v4BudgetState.low.date?.toISOString?.().slice(0,10),balance:round2(v4BudgetState.low.bal)}:null, end:v4BudgetState?.end?.toISOString?.().slice(0,10)},
+    topCategories,
+    topMerchants,
+    recurringCharges:detectSubscriptions().slice(0,10).map(x=>({merchant:x.merchant,averageCharge:round2(x.amount),monthlyEstimate:round2(x.monthly),yearlyEstimate:round2(x.yearly),lastCharged:x.last?.toISOString?.().slice(0,10),frequency:x.freq,count:x.count})),
+    flags:collectPanelItems('flagsList'),
+    fixFirst:collectPanelItems('fixFirst'),
+    budgetRisks:collectPanelItems('riskReview'),
+    assumptions:{onlyConfirmedIncomeCounts:true, workerDoesNotCalculateCoreNumbers:true, currentBalanceEntered:!!num($('currentBalance')?.value), planningMode:$('planMode')?.value||'runway', accountType:$('accountType')?.value||'checking', importSource:importMeta?.source||'unknown', importConfidence:statementHealth().confidence}
+  };
+  if(includeDetails){
+    payload.transactions=txs.slice(0,80).map(t=>({date:t.dateISO,merchant:t.merchant,description:t.desc,category:t.category,label:t.label,amount:round2(t.amount),recurring:t.recurringOverride}));
+  }else{
+    payload.unusualTransactions=unusual;
+  }
+  return payload;
+}
+function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+function localMoneyInsights(payload){
+  const ms=payload.monthSummary||{}, st=payload.safeToSpend||{};
+  const safe=Number(st.safeTotal||0), daily=Number(st.safeDaily||0), fees=Number(ms.fees||0);
+  const subs=(payload.recurringCharges||[]).reduce((a,b)=>a+Number(b.monthlyEstimate||0),0);
+  const riskLevel = safe<0 ? 'Unsafe' : (st.low && st.buffer && st.low.balance < st.buffer ? 'Risky' : daily<20 ? 'Tight' : 'Workable');
+  const drivers=[];
+  if(payload.topCategories?.[0]) drivers.push(`${payload.topCategories[0].category} is the largest spending category at ${money(payload.topCategories[0].amount)}.`);
+  if(subs>0) drivers.push(`Recurring charges are about ${money(subs)}/month.`);
+  if(fees>0) drivers.push(`Fees added up to ${money(fees)}.`);
+  if(ms.unknownCount>0) drivers.push(`${ms.unknownCount} transaction${ms.unknownCount===1?'':'s'} still need labeling.`);
+  const fixes=[];
+  if(ms.unknownCount>0) fixes.push(`Label the ${ms.unknownCount} unknown transaction${ms.unknownCount===1?'':'s'} first.`);
+  if(fees>0) fixes.push(`Review and try to eliminate ${money(fees)} in fees.`);
+  if(subs>0) fixes.push(`Review recurring charges; even a small cut improves the safe-to-spend number.`);
+  if(safe<0) fixes.push(`Reduce planned spending or add confirmed income; this plan is short by ${money(Math.abs(safe))}.`);
+  else fixes.push(`Keep flexible spending near ${money(Math.max(0,daily))}/day for this planning period.`);
+  return {
+    moneyStory:`You brought in ${money(ms.income||0)} and spent ${money(ms.spending||0)}, leaving a net result of ${money(ms.net||0)}. Based on the app's calculator, safe-to-spend is ${money(Math.max(0,safe))}, or about ${money(Math.max(0,daily))}/day.`,
+    riskLevel,
+    mainDrivers:drivers.slice(0,4),
+    fixFirst:fixes.slice(0,4),
+    watchNext:(payload.budgetRisks||[]).slice(0,3).map(x=>x.title || x.detail),
+    confidenceNote:`Forecast confidence is ${st.confidence||'unknown'}. The AI layer explains the calculator result; it does not replace the math.`
+  };
+}
+function renderAiInsights(data, source='Local preview'){
+  const safeList=(arr)=>Array.isArray(arr)&&arr.length?`<ul>${arr.map(x=>`<li>${escapeHTML(String(x))}</li>`).join('')}</ul>`:'<p>No major items found.</p>';
+  $('aiInsights').innerHTML=`
+    <div class="ai-card"><h4>Money Story <span class="chip">${escapeHTML(source)}</span></h4><p>${escapeHTML(data.moneyStory||'No story generated yet.')}</p></div>
+    <div class="ai-card"><h4>Budget Reality <span class="chip">${escapeHTML(data.riskLevel||'Unknown')}</span></h4><p>${escapeHTML(data.confidenceNote||'')}</p></div>
+    <div class="ai-card"><h4>Main Drivers</h4>${safeList(data.mainDrivers)}</div>
+    <div class="ai-card"><h4>Fix First</h4>${safeList(data.fixFirst)}</div>
+    <div class="ai-card"><h4>Watch Next</h4>${safeList(data.watchNext)}</div>`;
+}
+async function explainMoney(){
+  recalcBudget(); buildReport(); renderFlags();
+  const payload=buildAiPayload($('includeTxDetails')?.checked);
+  const url=($('workerUrl')?.value||'').trim();
+  if($('workerUrl')) localStorage.setItem('statementiq_worker_url', url);
+  if(!url){ renderAiInsights(localMoneyInsights(payload), 'Local preview'); $('aiStatus').textContent='No worker URL set. Showing local structured preview from StatementIQ calculations.'; return; }
+  $('aiStatus').textContent='Sending summarized analysis to worker...';
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary:payload})});
+    const text=await res.text();
+    if(!res.ok) throw new Error(text || `Worker error ${res.status}`);
+    let data; try{ data=JSON.parse(text); }catch{ data={moneyStory:text,riskLevel:'Unknown',mainDrivers:[],fixFirst:[],watchNext:[],confidenceNote:'Worker returned plain text.'}; }
+    if(data.insights) data=data.insights;
+    renderAiInsights(data,'AI worker'); $('aiStatus').textContent='AI explanation complete.';
+  }catch(err){ $('aiStatus').textContent='Worker failed. Showing local preview instead.'; renderAiInsights(localMoneyInsights(payload), 'Local fallback'); console.error(err); }
+}
+const WORKER_TEMPLATE=`export default {
+  async fetch(request, env) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization"
+    };
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (request.method !== "POST") return new Response("Use POST", { status: 405, headers: cors });
+    try {
+      const body = await request.json();
+      const summary = body.summary || body;
+      const system = "You are the explanation layer for a personal finance app. Do not recalculate safe-to-spend numbers. Explain the app calculator's results, risks, assumptions, and fix-first actions. Return strict JSON with keys: moneyStory, riskLevel, mainDrivers, fixFirst, watchNext, confidenceNote. Keep it practical, cautious, and plain-English. No legal, tax, or investment advice.";
+      const response = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.OPENAI_API_KEY },
+        body: JSON.stringify({
+          model: env.OPENAI_MODEL || "gpt-4.1-mini",
+          input: [
+            { role: "system", content: system },
+            { role: "user", content: JSON.stringify(summary) }
+          ],
+          text: { format: { type: "json_object" } }
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) return new Response(JSON.stringify({ error: data }), { status: response.status, headers: { ...cors, "Content-Type": "application/json" } });
+      const output = data.output_text || data.output?.flatMap(o => o.content || []).map(c => c.text || "").join("") || "{}";
+      return new Response(output, { headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (error) {
+      return new Response(JSON.stringify({ error: String(error?.message || error) }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+  }
+};`;
+
+async function handleStatementFile(file){
+  const lower=file.name.toLowerCase();
+  if(lower.endsWith('.pdf') || file.type==='application/pdf'){
+    $('fileName').textContent=`Reading PDF: ${file.name}`;
+    try{
+      const text=await extractPdfText(file);
+      if(!text.trim()){ toast('PDF text could not be extracted. Try paste mode or CSV.'); return; }
+      const parsed=parsePastedTransactions(text);
+      if(!parsed.data.length){ toast('No transactions found in PDF text. Try paste mode or CSV.'); return; }
+      columns=parsed.headers; rawRows=parsed.data; mapping=guessMapping(columns);
+      importMeta={source:'PDF text extraction',fileName:file.name,warnings:['PDF import is best-effort. Review totals carefully.', ...parsed.warnings]};
+      openMapping(columns);
+    }catch(err){ console.error(err); toast('PDF import needs a text-based PDF. Try CSV or paste transactions.'); }
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const parsed=parseCSV(reader.result);
+    if(!parsed.headers.length){ toast('Could not read CSV.'); return; }
+    columns=parsed.headers; rawRows=parsed.data;
+    const preset=inferPresetFromFileName(file.name); if($('bankPreset')) $('bankPreset').value=preset;
+    mapping=presetMapping(columns, preset);
+    importMeta={source:'CSV',fileName:file.name,warnings:[]};
+    $('fileName').textContent=file.name; openMapping(columns);
+  };
+  reader.readAsText(file);
+}
+async function extractPdfText(file){
+  if(!window.pdfjsLib){
+    await new Promise((resolve,reject)=>{
+      const s=document.createElement('script');
+      s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload=resolve; s.onerror=reject; document.head.appendChild(s);
+    });
+  }
+  if(window.pdfjsLib?.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const buf=await file.arrayBuffer();
+  const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+  let text='';
+  for(let p=1;p<=Math.min(pdf.numPages,12);p++){
+    const page=await pdf.getPage(p);
+    const content=await page.getTextContent();
+    text += content.items.map(i=>i.str).join(' ')+'
+';
+  }
+  return text;
+}
+function parsePastedTransactions(text){
+  const headers=['Date','Description','Amount'];
+  const data=[]; const warnings=[]; let skipped=0;
+  const lines=String(text||'').split(/
++/).map(x=>x.trim()).filter(Boolean);
+  const re=/(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})\s+(.+?)\s+([-+]?\(?\$?\d[\d,]*\.\d{2}\)?)/;
+  for(const line of lines){
+    const m=line.match(re);
+    if(!m){ skipped++; continue; }
+    data.push({Date:m[1], Description:m[2].replace(/\s+/g,' ').trim(), Amount:m[3]});
+  }
+  if(skipped) warnings.push(`${skipped} pasted/PDF line${skipped===1?'':'s'} could not be parsed.`);
+  return {headers,data,warnings};
+}
+function openPasteModal(){ $('pasteModal').classList.add('open'); $('pasteText').focus(); }
+function closePasteModal(){ $('pasteModal').classList.remove('open'); }
+function parsePasteInput(){
+  const parsed=parsePastedTransactions($('pasteText').value);
+  if(!parsed.data.length){ toast('No transactions found. Try date + description + amount per line.'); return; }
+  columns=parsed.headers; rawRows=parsed.data; mapping=guessMapping(columns); importMeta={source:'Pasted transactions',fileName:'Pasted transactions',warnings:parsed.warnings};
+  closePasteModal(); $('fileName').textContent='Pasted transactions'; openMapping(columns);
+}
+
+function loadSample(){
+  const csv=`Date,Description,Amount,Balance
+2026-05-01,DIRECT DEP PAYROLL ACME CO,2400,3800
+2026-05-01,RENT PAYMENT APARTMENTS,-1450,2350
+2026-05-02,POS PURCHASE STARBUCKS STORE 104 DENVER CO,-6.75,2343.25
+2026-05-03,APPLE.COM/BILL 866-712-7753 CA,-12.99,2330.26
+2026-05-04,KING SOOPERS DENVER CO,-86.42,2243.84
+2026-05-05,UBER TRIP HELP.UBER.COM,-18.21,2225.63
+2026-05-06,NETFLIX.COM,-17.99,2207.64
+2026-05-07,TARGET T-2039,-74.35,2133.29
+2026-05-09,SHELL OIL 5542,-42.16,2091.13
+2026-05-10,COMCAST CABLE AUTOPAY,-79.99,2011.14
+2026-05-12,CHIPOTLE ONLINE,-15.88,1995.26
+2026-05-14,OVERDRAFT FEE,-35,1960.26
+2026-05-15,DIRECT DEP PAYROLL ACME CO,2400,4360.26
+2026-05-16,AMZN MKTP US,-122.43,4237.83
+2026-05-16,AMZN MKTP US,-122.43,4115.40
+2026-05-18,SPOTIFY USA,-10.99,4104.41
+2026-05-19,SAFEWAY STORE,-63.21,4041.20
+2026-05-20,GEICO AUTO INSURANCE,-186.40,3854.80
+2026-05-22,VENMO CASHOUT TRANSFER,-75,3779.80
+2026-05-25,T MOBILE AUTOPAY,-72.20,3707.60
+2026-05-26,ATM WITHDRAWAL 5543,-80,3627.60
+2026-05-28,DOORDASH DASHMART,-38.77,3588.83
+2026-05-30,DIRECT DEP PAYROLL ACME CO,2400,5988.83`;
+  const parsed=parseCSV(csv); columns=parsed.headers; rawRows=parsed.data; mapping=guessMapping(columns); buildTransactions();
+  $('fileName').textContent='Sample statement loaded';
+  $('currentBalance').value='1240'; $('buffer').value='300'; $('savingsGoal').value='150'; $('planMode').value='income'; $('incomeCertainty').value='confirmed';
+  const d=new Date(); d.setDate(d.getDate()+10); $('payDate').value=d.toISOString().slice(0,10); $('payAmount').value='1800'; $('essentialsDaily').value='';
+  bills=[{name:'Rent',amount:'1050',date:addDaysISO(18)},{name:'Phone',amount:'72',date:addDaysISO(5)},{name:'Insurance',amount:'186',date:addDaysISO(8)},{name:'Groceries estimate',amount:'180',date:addDaysISO(3)}];
+  renderBills(); recalcBudget(); toast('Sample data loaded'); saveState();
+}
+function addDaysISO(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+
+function saveState(includeTx=true){
+  const state={mapping,bills,merchantRules,txOverrides, inputs:{currentBalance:$('currentBalance').value, buffer:$('buffer').value, payDate:$('payDate').value, payAmount:$('payAmount').value, savingsGoal:$('savingsGoal').value, planMode:$('planMode').value, planEndDate:$('planEndDate').value, incomeCertainty:$('incomeCertainty').value, essentialsDaily:$('essentialsDaily').value, accountType:($('accountType')?.value||'checking'), bankPreset:($('bankPreset')?.value||'auto'), workerUrl:($('workerUrl')?.value||'')}};
+  if(includeTx){ state.rawRows=rawRows; state.columns=columns; state.transactionsLoaded=transactions.length; state.fileName=$('fileName').textContent; state.importMeta=importMeta; }
+  localStorage.setItem('statementiq_state', JSON.stringify(state));
+}
+function loadState(){
+  try{
+    const state=JSON.parse(localStorage.getItem('statementiq_state')||'{}');
+    if(state.inputs) Object.entries(state.inputs).forEach(([k,v])=>{ if($(k)) $(k).value=v; });
+    bills=state.bills||[]; merchantRules=state.merchantRules||{}; txOverrides=state.txOverrides||{}; importMeta=state.importMeta||importMeta; renderBills();
+    if(state.rawRows && state.columns){ rawRows=state.rawRows; columns=state.columns; mapping=state.mapping||guessMapping(columns); $('fileName').textContent=state.fileName||'Previous statement restored'; buildTransactions(); }
+    else updatePlanningVisibility();
+  }catch(e){ renderBills(); recalcBudget(); }
+}
+
+$('csvFile').addEventListener('change', e=>{ const file=e.target.files[0]; if(file) handleStatementFile(file); });
+$('applyMapping').onclick=()=>{ ['date','description','amount','debit','credit','balance'].forEach(k=>mapping[k]=$('map_'+k).value); $('mappingModal').classList.remove('open'); analyzeImportedStatement(importMeta.fileName||$('fileName').textContent, importMeta.source||'CSV', importMeta.warnings||[]); toast('Statement analyzed'); };
+$('cancelMapping').onclick=()=>$('mappingModal').classList.remove('open'); $('closeMap').onclick=()=>$('mappingModal').classList.remove('open');
+$('addBillBtn').onclick=()=>addBill(); $('recalcBtn').onclick=()=>{recalcBudget(); toast('Budget updated');}; $('loadSampleBtn').onclick=loadSample;
+if($('pasteTxBtn')) $('pasteTxBtn').onclick=openPasteModal;
+if($('parsePasteBtn')) $('parsePasteBtn').onclick=parsePasteInput;
+if($('cancelPaste')) $('cancelPaste').onclick=closePasteModal;
+if($('closePaste')) $('closePaste').onclick=closePasteModal;
+if($('acceptImportBtn')) $('acceptImportBtn').onclick=()=>{$('importReviewModal').classList.remove('open'); toast('Import accepted');};
+if($('closeReview')) $('closeReview').onclick=()=>$('importReviewModal').classList.remove('open');
+if($('backToMappingBtn')) $('backToMappingBtn').onclick=()=>{$('importReviewModal').classList.remove('open'); openMapping(columns);};
+if($('bankPreset')) $('bankPreset').addEventListener('input', applySelectedPreset);
+if($('accountType')) $('accountType').addEventListener('input', ()=>{ if(rawRows.length && columns.length){ buildTransactions(); openImportReview(); } });
+$('clearBtn').onclick=()=>{ localStorage.removeItem('statementiq_state'); rawRows=[]; columns=[]; transactions=[]; bills=[]; mapping={}; merchantRules={}; txOverrides={}; $('fileName').textContent='Choose or drag a CSV/PDF statement'; ['currentBalance','buffer','payDate','payAmount','savingsGoal','planEndDate','essentialsDaily'].forEach(id=>$(id).value=''); $('planMode').value='runway'; $('incomeCertainty').value='confirmed'; if($('accountType')) $('accountType').value='checking'; if($('bankPreset')) $('bankPreset').value='auto'; importMeta={source:'csv',fileName:'',warnings:[],skippedRows:0}; renderBills(); analyze(); updatePlanningVisibility(); toast('Cleared'); };
+['currentBalance','buffer','payDate','payAmount','savingsGoal','planEndDate','incomeCertainty','essentialsDaily','accountType'].forEach(id=>$(id)?.addEventListener('input', recalcBudget));
+$('planMode').addEventListener('input', updatePlanningVisibility);
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{ document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); ['transactions','categories','flags'].forEach(t=>$(t+'View').style.display=btn.dataset.tab===t?'block':'none'); });
+if($('txFilters')) $('txFilters').addEventListener('click', e=>{ const b=e.target.closest('[data-filter]'); if(!b) return; txFilter=b.dataset.filter; document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active', x===b)); renderTransactions(); });
+if($('printReportBtn')) $('printReportBtn').onclick=()=>{ buildReport(); window.print(); };
+if($('exportJsonBtn')) $('exportJsonBtn').onclick=()=>downloadText('statementiq-summary.json', summaryJson(), 'application/json');
+if($('exportCsvBtn')) $('exportCsvBtn').onclick=()=>downloadText('statementiq-cleaned-transactions.csv', cleanedCsv(), 'text/csv');
+
+
+if($('workerUrl')) $('workerUrl').value = localStorage.getItem('statementiq_worker_url') || $('workerUrl').value || '';
+if($('explainMoneyBtn')) $('explainMoneyBtn').onclick=explainMoney;
+if($('copyPayloadBtn')) $('copyPayloadBtn').onclick=async()=>{ const payload=JSON.stringify(buildAiPayload($('includeTxDetails')?.checked),null,2); try{ await navigator.clipboard.writeText(payload); toast('Worker payload copied'); }catch{ downloadText('statementiq-worker-payload.json', payload, 'application/json'); } };
+if($('downloadWorkerBtn')) $('downloadWorkerBtn').onclick=()=>downloadText('statementiq-worker.js', WORKER_TEMPLATE, 'text/javascript');
+
+const dz=$('dropZone');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault(); dz.style.borderColor='rgba(55,214,197,.7)';}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault(); dz.style.borderColor='rgba(255,255,255,.24)';}));
+dz.addEventListener('drop',e=>{ const file=e.dataTransfer.files[0]; if(file){ $('csvFile').files=e.dataTransfer.files; $('csvFile').dispatchEvent(new Event('change')); }});
+
+loadState();
+updatePlanningVisibility();
+</script>
+</body>
+</html>
